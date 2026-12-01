@@ -3,6 +3,10 @@
 ## Installed build
 
 - Mac: `/Applications/Sefirah.app`, desktop 3.2.0.18 / Mac build94.
+- Final package was rebuilt from committed source `1455089` in an isolated
+  temporary source snapshot and installed again at 07:15. Concurrent storage
+  task changes in the shared worktree are excluded from this release. Final
+  startup again logged `background launch=true, main window visible=false`.
 - Main identifier: `com.castle.sefirah`; extension: `com.castle.sefirah.share`.
 - Both signed by the existing `Local Development Code Signing` identity.
   Deep/strict signature verification passed; both designated requirements
@@ -66,6 +70,10 @@
 - Original private PFX bytes and general settings were compared directly against
   the temporary pre-update backup and were unchanged. No pairing migration or
   peer upgrade was needed. Existing online peers authenticated after startup.
+- Final committed-install check retained every original settings key/value and
+  private PFX byte, local certificate/identity and all five peer pins. A new
+  `StorageConnectionEnabled=true` key appeared from the concurrent storage task;
+  it was preserved. Four saved peers were online during the final check.
 - First version accepts 1–100 ordinary files; directories and symlinks show a
   clear unsupported-selection error. Text/URL sharing is outside scope. Staging
   copies require disk space. Crash-interrupted claimed jobs are not auto-resent;
