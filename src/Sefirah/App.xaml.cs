@@ -104,7 +104,8 @@ public partial class App : Application
 #if !WINDOWS
             if (OperatingSystem.IsMacOS())
             {
-                isStartupTask = Sefirah.Platforms.Desktop.Mac.MacAppLifecycleHelper.IsLoginStartup;
+                isStartupTask = Sefirah.Platforms.Desktop.Mac.MacAppLifecycleHelper.IsLoginStartup
+                    || Sefirah.Platforms.Desktop.Mac.MacAppLifecycleHelper.IsShareStartup;
                 var startup = Ioc.Default.GetRequiredService<IUserSettingsService>().GeneralSettingsService.StartupOption;
                 Sefirah.Platforms.Desktop.Mac.MacAppLifecycleHelper.ReconcileLaunchAtLogin(startup != StartupOptions.Disabled);
             }
@@ -136,6 +137,10 @@ public partial class App : Application
             {
                 var userSettingsService = Ioc.Default.GetRequiredService<IUserSettingsService>();
                 var startupOption = userSettingsService.GeneralSettingsService.StartupOption;
+#if !WINDOWS
+                if (Sefirah.Platforms.Desktop.Mac.MacAppLifecycleHelper.IsShareStartup)
+                    startupOption = StartupOptions.InTray;
+#endif
                 switch (startupOption)
                 {
                     case StartupOptions.InTray:
@@ -186,6 +191,10 @@ public partial class App : Application
                 // Navigate to main page
                 rootFrame.Navigate(typeof(MainPage), null, new SuppressNavigationTransitionInfo());
             }
+#if !WINDOWS
+            if (OperatingSystem.IsMacOS())
+                Ioc.Default.GetRequiredService<Sefirah.Platforms.Desktop.Mac.MacShareService>().Start();
+#endif
         }
     }
 

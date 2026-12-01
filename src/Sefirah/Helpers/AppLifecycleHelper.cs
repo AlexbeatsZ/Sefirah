@@ -129,6 +129,9 @@ public static class AppLifecycleHelper
                 .AddSingleton<IDiscoveryService, DiscoveryService>()
                 .AddSingleton<INetworkService, NetworkService>()
                 .AddSingleton<LocalManagementService>()
+#if !WINDOWS
+                .AddSingleton<Sefirah.Platforms.Desktop.Mac.MacShareService>()
+#endif
 
                 .AddFeature<INotificationFeature, NotificationFeature>()
                 .AddFeature<IBatteryAlertFeature, BatteryAlertFeature>()

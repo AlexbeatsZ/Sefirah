@@ -19,9 +19,20 @@ public static class MacAppLifecycleHelper
     private static bool reopenHandlerAttempted;
 
     public static bool IsLoginStartup { get; private set; }
+    public static bool IsShareStartup { get; private set; }
 
     public static void SetLaunchArguments(IEnumerable<string> args)
-        => IsLoginStartup = args.Contains(LoginStartupArgument, StringComparer.Ordinal);
+    {
+        var arguments = args.ToArray();
+        IsLoginStartup = arguments.Contains(LoginStartupArgument, StringComparer.Ordinal);
+        IsShareStartup = arguments.Contains("--share-startup", StringComparer.Ordinal);
+        if (OperatingSystem.IsMacOS() && !IsShareStartup)
+        {
+            try { IsShareStartup = ConsumeShareStartup() == 1; }
+            catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException or BadImageFormatException)
+            { Console.WriteLine($"[WARN] macOS share startup bridge is unavailable: {ex.Message}"); }
+        }
+    }
 
     public static void EnsureReopenHandler()
     {
@@ -167,6 +178,9 @@ public static class MacAppLifecycleHelper
 
     [DllImport(NativeLibrary, EntryPoint = "sefirah_macos_install_reopen_handler")]
     private static extern int InstallReopenHandler(NativeCallback callback);
+
+    [DllImport(NativeLibrary, EntryPoint = "sefirah_macos_consume_share_startup")]
+    private static extern int ConsumeShareStartup();
 
     [DllImport(NativeLibrary, EntryPoint = "sefirah_macos_create_status_item")]
     private static extern int CreateStatusItemNative(NativeCallback callback);

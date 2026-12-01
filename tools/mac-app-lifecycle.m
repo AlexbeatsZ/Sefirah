@@ -5,12 +5,46 @@
 #include <limits.h>
 #include <stdlib.h>
 #include <unistd.h>
+#include <string.h>
 
 typedef void (*SefirahLifecycleCallback)(void);
 
 static SefirahLifecycleCallback gReopenCallback;
 static SefirahLifecycleCallback gStatusItemCallback;
 static NSStatusItem *gStatusItem;
+
+int sefirah_macos_consume_share_startup(void)
+{
+    @autoreleasepool {
+        NSFileManager *manager = NSFileManager.defaultManager;
+        NSURL *group = [manager containerURLForSecurityApplicationGroupIdentifier:@"group.com.castle.sefirah"];
+        if (group == nil) return 0;
+        NSURL *inbox = [group URLByAppendingPathComponent:@"ShareInbox" isDirectory:YES];
+        BOOL found = NO;
+        for (NSURL *url in [manager contentsOfDirectoryAtURL:inbox includingPropertiesForKeys:nil options:0 error:NULL]) {
+            if (![url.pathExtension isEqualToString:@"launch"] ||
+                [[NSUUID alloc] initWithUUIDString:url.lastPathComponent.stringByDeletingPathExtension] == nil) continue;
+            NSDictionary *attributes = [manager attributesOfItemAtPath:url.path error:NULL];
+            NSDate *modified = attributes[NSFileModificationDate];
+            if ([attributes[NSFileType] isEqualToString:NSFileTypeRegular] && modified != nil &&
+                -modified.timeIntervalSinceNow < 60.0 && modified.timeIntervalSinceNow < 5.0) found = YES;
+            [manager removeItemAtURL:url error:NULL];
+        }
+        return found ? 1 : 0;
+    }
+}
+
+int sefirah_macos_share_inbox_path(char *buffer, int capacity)
+{
+    @autoreleasepool {
+        NSURL *group = [NSFileManager.defaultManager containerURLForSecurityApplicationGroupIdentifier:
+            @"group.com.castle.sefirah"];
+        const char *path = [[group URLByAppendingPathComponent:@"ShareInbox" isDirectory:YES].path UTF8String];
+        if (path == NULL || capacity <= 0 || strlen(path) >= (size_t)capacity) return 0;
+        memcpy(buffer, path, strlen(path) + 1);
+        return 1;
+    }
+}
 
 @interface SefirahStatusItemTarget : NSObject
 - (void)showMainWindow:(id)sender;
