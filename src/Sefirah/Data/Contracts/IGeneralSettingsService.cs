@@ -37,6 +37,9 @@ public interface IGeneralSettingsService : IBaseSettingsService, INotifyProperty
     /// </summary>
     string RemoteStoragePath { get; set; }
 
+    /// <summary>Allows Sefirah to mount device files on this Mac.</summary>
+    bool StorageConnectionEnabled { get; set; }
+
     /// <summary>
     /// Gets or sets the path for received files.
     /// </summary>

@@ -177,6 +177,15 @@
 
             <!--  Native remote storage location  -->
             <StackPanel Spacing="4" Visibility="{x:Bind ViewModel.SupportsRemoteStorageLocation}">
+                <wuc:SettingsCard
+                    Visibility="{x:Bind ViewModel.SupportsStorageConnectionSwitch}"
+                    Header="{helpers:ResourceString Name=StorageConnection}"
+                    Description="{helpers:ResourceString Name=StorageConnectionDescription}">
+                    <wuc:SettingsCard.HeaderIcon>
+                        <SymbolIcon Symbol="Folder" />
+                    </wuc:SettingsCard.HeaderIcon>
+                    <ToggleSwitch IsOn="{x:Bind ViewModel.StorageConnectionEnabled, Mode=TwoWay}" />
+                </wuc:SettingsCard>
                 <wuc:SettingsCard Description="{x:Bind ViewModel.RemoteStoragePath, Mode=OneWay}" Header="{helpers:ResourceString Name=RemoteStorageLocation}">
                     <wuc:SettingsCard.HeaderIcon>
                         <SymbolIcon Symbol="SyncFolder" />

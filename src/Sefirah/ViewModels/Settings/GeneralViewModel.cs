@@ -54,6 +54,7 @@ public sealed partial class GeneralViewModel : BaseViewModel
     public bool SupportsLoginStartup => OperatingSystem.IsWindows() || OperatingSystem.IsMacOS();
     public bool IsLinux => OperatingSystem.IsLinux();
     public bool SupportsRemoteStorageLocation => OperatingSystem.IsWindows() || OperatingSystem.IsMacOS();
+    public bool SupportsStorageConnectionSwitch => OperatingSystem.IsMacOS();
     public string StartupHeader => (OperatingSystem.IsMacOS() ? "MacLoginStartup" : "StartupOption").GetLocalizedResource();
     public string StartupDescription => (OperatingSystem.IsMacOS() ? "MacLoginStartupDescription" : "StartupOptionDescription").GetLocalizedResource();
 
@@ -228,6 +229,18 @@ public sealed partial class GeneralViewModel : BaseViewModel
                 UserSettingsService.GeneralSettingsService.ReceivedFilesPath = value;
                 OnPropertyChanged();
             }
+        }
+    }
+
+    public bool StorageConnectionEnabled
+    {
+        get => UserSettingsService.GeneralSettingsService.StorageConnectionEnabled;
+        set
+        {
+            if (value == UserSettingsService.GeneralSettingsService.StorageConnectionEnabled) return;
+            UserSettingsService.GeneralSettingsService.StorageConnectionEnabled = value;
+            OnPropertyChanged();
+            _ = SftpFeature.RefreshStorageConnectionAsync();
         }
     }
 

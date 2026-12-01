@@ -12,6 +12,7 @@ Maintain the user's personal fork with shared Windows/macOS transport and Androi
 - Earlier port-reservation, ordered transport, manual disconnect/resume, one-shot controls and wireless ADB fixes remain included. Windows installs use a one-shot Interactive task with the actual WindowsIdentity user, not $env:USERDOMAIN; AppxBundle=Never produces an MSIX.
 
 ## Active Work
+- Mac build95 adds General > Sefirah file connection. Persistent default true; disabling cancels startup/unmounts only Sefirah volumes and blocks remount/browse; independent Finder favorites and pairing/clipboard/notifications/file sending remain available. Read docs/design/macos-storage.md. Native mount suite and installed UI acceptance passed; switch is off on Mac, Sefirah file workers/mounts=0 while independent WebDAV stays available.
 - Verify the one-shot ringer changes on physical devices after upgrading the affected peers.
 - Login/sleep recovery, locked/background continuity and physical UI acceptance remain pending; all six device upgrades and current pairing recovery are complete.
 - Broader schema generation, unified management CLI, UI-dispatch injection and full PairedDevice separation remain future architecture work.

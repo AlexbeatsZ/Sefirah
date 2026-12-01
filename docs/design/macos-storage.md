@@ -8,6 +8,8 @@ controls automatic mounting and takes effect immediately. Browse files opens the
 mounted folder; its explicit external-SFTP action still opens/copies an SFTP URI.
 No protocol, Android package, pairing certificate or LocalState schema changes.
 
+General settings also provide a persistent **Sefirah file connection** switch (`StorageConnectionEnabled`, default true for existing profiles). Turning it off cancels pending mounts, disconnects only Sefirah-owned file volumes, and prevents discovery, browsing, per-device toggles or storage-location changes from remounting them. Pairing, clipboard, notifications and normal file sending continue. Per-device storage consent is preserved and still applies when the global switch is enabled again. Independent Finder WebDAV connections are outside this switch. The switch is currently exposed on macOS; Windows/Linux behavior is unchanged.
+
 The default mount root matches Windows: `~/RemoteDevices/<device name>`.
 A single share mounts directly at the device folder; multiple shares use
 `~/RemoteDevices/<device name>/<share name>`. Names are sanitized; only name

@@ -31,5 +31,8 @@ public interface ISftpFeature : IFeature
     /// <summary>Moves active native volumes after changing their base directory.</summary>
     Task RefreshStorageLocationAsync() => Task.CompletedTask;
 
+    /// <summary>Applies the Mac-wide file connection setting to existing and pending mounts.</summary>
+    Task RefreshStorageConnectionAsync() => Task.CompletedTask;
+
     Task RemoveAll();
 }

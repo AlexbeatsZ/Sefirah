@@ -13,23 +13,27 @@ public sealed class MacSftpFeature : ISftpFeature, IDisposable
     private readonly ISessionManager sessionManager;
     private readonly string resourcesRoot;
     private readonly Func<string> storageRoot;
+    private readonly Func<bool> storageConnectionEnabled;
 
     public MacSftpFeature(ILogger<MacSftpFeature> logger, ISessionManager sessionManager, IUserSettingsService userSettingsService)
         : this(logger, sessionManager, Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..")),
-            () => userSettingsService.GeneralSettingsService.RemoteStoragePath) { }
+            () => userSettingsService.GeneralSettingsService.RemoteStoragePath,
+            () => userSettingsService.GeneralSettingsService.StorageConnectionEnabled) { }
 
     internal MacSftpFeature(ILogger<MacSftpFeature> logger, ISessionManager sessionManager, string resourcesRoot, string storageRoot)
         : this(logger, sessionManager, resourcesRoot, () => storageRoot) { }
 
-    internal MacSftpFeature(ILogger<MacSftpFeature> logger, ISessionManager sessionManager, string resourcesRoot, Func<string> storageRoot)
+    internal MacSftpFeature(ILogger<MacSftpFeature> logger, ISessionManager sessionManager, string resourcesRoot,
+        Func<string> storageRoot, Func<bool>? storageConnectionEnabled = null)
     {
         this.logger = logger;
         this.sessionManager = sessionManager;
         this.resourcesRoot = resourcesRoot;
         this.storageRoot = storageRoot;
+        this.storageConnectionEnabled = storageConnectionEnabled ?? (() => true);
     }
 
-    private sealed record Session(string Host, string Name, SftpServerInfo Info, CancellationTokenSource Lifetime)
+    private sealed record Session(PairedDevice Device, string Host, string Name, SftpServerInfo Info, CancellationTokenSource Lifetime)
     {
         public List<MacStorageMount> Mounts { get; } = [];
         public string? Directory { get; set; }
@@ -57,13 +61,13 @@ public sealed class MacSftpFeature : ISftpFeature, IDisposable
                 if (previous.Host == device.Address && previous.Name == device.Name &&
                     previous.Info.Port == info.Port && previous.Info.Username == info.Username &&
                     previous.Info.Password == info.Password && previous.Info.Paths.SequenceEqual(info.Paths) &&
-                    previous.Info.PathNames.SequenceEqual(info.PathNames) && device.DeviceSettings.StorageAccess &&
+                    previous.Info.PathNames.SequenceEqual(info.PathNames) && storageConnectionEnabled() && device.DeviceSettings.StorageAccess &&
                     previous.Mounts.Count > 0 && previous.Mounts.All(m => m.IsMounted)) return;
                 Cancel(previous);
                 await UnmountAsync(previous);
                 previous.Lifetime.Dispose();
             }
-            var session = new Session(device.Address, device.Name, info,
+            var session = new Session(device, device.Address, device.Name, info,
                 CancellationTokenSource.CreateLinkedTokenSource(shutdown.Token));
             sessions[device.Id] = session;
             if (device.DeviceSettings.StorageAccess)
@@ -74,6 +78,8 @@ public sealed class MacSftpFeature : ISftpFeature, IDisposable
 
     private async Task MountVolumesAsync(string deviceId, Session session)
     {
+        if (!storageConnectionEnabled() || !session.Device.IsConnected ||
+            !session.Device.DeviceSettings.StorageAccess || session.Lifetime.IsCancellationRequested) return;
         var rclone = Path.Combine(resourcesRoot, "rclone", "rclone");
         var worker = Path.Combine(resourcesRoot, "rclone", "SefirahStorageWorker");
         if (!File.Exists(rclone) || !File.Exists(worker) || !File.Exists(Path.Combine(resourcesRoot, "rclone", "SefirahStorageProxy")))
@@ -136,6 +142,7 @@ public sealed class MacSftpFeature : ISftpFeature, IDisposable
 
     public async Task BrowseAsync(PairedDevice device)
     {
+        if (!storageConnectionEnabled()) return;
         string? folder = null;
         await gate.WaitAsync();
         try
@@ -164,6 +171,7 @@ public sealed class MacSftpFeature : ISftpFeature, IDisposable
 
     public async Task BrowseUriAsync(PairedDevice device)
     {
+        if (!storageConnectionEnabled()) return;
         Session? session;
         await gate.WaitAsync();
         try { sessions.TryGetValue(device.Id, out session); }
@@ -197,12 +205,37 @@ public sealed class MacSftpFeature : ISftpFeature, IDisposable
             Cancel(previous);
             await UnmountAsync(previous);
             previous.Lifetime.Dispose();
-            var session = new Session(previous.Host, device.Name, previous.Info,
+            var session = new Session(device, previous.Host, device.Name, previous.Info,
                 CancellationTokenSource.CreateLinkedTokenSource(shutdown.Token));
             sessions[device.Id] = session;
             if (device.IsConnected && device.DeviceSettings.StorageAccess) await MountVolumesAsync(device.Id, session);
         }
         catch (Exception ex) { logger.Warn($"Could not change phone storage access: {ex.Message}"); }
+        finally { gate.Release(); }
+    }
+
+    public async Task RefreshStorageConnectionAsync()
+    {
+        // Cancel startup before waiting for the gate, including a stalled SFTP preflight.
+        if (!storageConnectionEnabled())
+            foreach (var session in sessions.Values) Cancel(session);
+        await gate.WaitAsync();
+        try
+        {
+            foreach (var (id, previous) in sessions.ToArray())
+            {
+                Cancel(previous);
+                await UnmountAsync(previous);
+                var next = new Session(previous.Device, previous.Host, previous.Device.Name, previous.Info,
+                    CancellationTokenSource.CreateLinkedTokenSource(shutdown.Token));
+                if (sessions.TryUpdate(id, next, previous))
+                    await MountVolumesAsync(id, next);
+                else
+                    next.Lifetime.Dispose();
+                previous.Lifetime.Dispose();
+            }
+        }
+        catch (Exception ex) { logger.Warn($"Could not change file connection setting: {ex.Message}"); }
         finally { gate.Release(); }
     }
 

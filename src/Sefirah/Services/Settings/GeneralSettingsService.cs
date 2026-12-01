@@ -40,6 +40,12 @@ internal sealed partial class GeneralSettingsService : BaseObservableJsonSetting
         set => Set(value);
     }
 
+    public bool StorageConnectionEnabled
+    {
+        get => Get(true);
+        set => Set(value);
+    }
+
     public string ReceivedFilesPath
     {
         get => Get(Constants.UserEnvironmentPaths.DownloadsPath);

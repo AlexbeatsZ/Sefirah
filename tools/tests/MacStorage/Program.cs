@@ -128,7 +128,8 @@ var info = new SftpServerInfo { Username = "fixture", Password = Env("SEFIRAH_ST
     Port = int.Parse(Env("SEFIRAH_STORAGE_PORT")), Paths = ["/share", "/second"], PathNames = ["Internal", "SD card"] };
 var featureRoot = Path.Combine(root, "feature");
 int Volumes() => DriveInfo.GetDrives().Count(d => d.Name.StartsWith(featureRoot + "/", StringComparison.Ordinal));
-using (var feature = new MacSftpFeature(new TestLogger<MacSftpFeature>(), manager, stage, () => featureRoot))
+var fileConnectionEnabled = true;
+using (var feature = new MacSftpFeature(new TestLogger<MacSftpFeature>(), manager, stage, () => featureRoot, () => fileConnectionEnabled))
 {
     await feature.InitializeAsync();
     await feature.Mount(device, info);
@@ -137,6 +138,23 @@ using (var feature = new MacSftpFeature(new TestLogger<MacSftpFeature>(), manage
     var workers = Process.GetProcessesByName("SefirahStorageWorker").Select(p => { using (p) return p.Id; }).Order().ToArray();
     await feature.Mount(device, info);
     Check(workers.SequenceEqual(Process.GetProcessesByName("SefirahStorageWorker").Select(p => { using (p) return p.Id; }).Order()), "duplicate connection info reuses existing workers");
+    fileConnectionEnabled = false;
+    await feature.RefreshStorageConnectionAsync();
+    Check(Volumes() == 0 && device.IsConnected && device.DeviceSettings.StorageAccess,
+        "global file switch disconnects volumes without changing pairing or per-device access");
+    await feature.Mount(device, info);
+    await feature.BrowseAsync(device);
+    await feature.BrowseUriAsync(device);
+    await feature.RefreshStorageLocationAsync();
+    Check(Volumes() == 0 && Windows.System.Launcher.UriLaunches == 0,
+        "disabled file connection rejects rediscovery, browsing and location-triggered mounts");
+    device.DeviceSettings.StorageAccess = false;
+    fileConnectionEnabled = true;
+    await feature.RefreshStorageConnectionAsync();
+    Check(Volumes() == 0, "re-enabling file connection still respects per-device storage consent");
+    device.DeviceSettings.StorageAccess = true;
+    await feature.SetStorageAccessAsync(device);
+    Check(Volumes() == 2, "re-enabling file connection retains current session info for immediate mounting");
     device.DeviceSettings.StorageAccess = false;
     await feature.SetStorageAccessAsync(device);
     Check(Volumes() == 0, "disable storage access unmounts all device volumes");
@@ -189,5 +207,11 @@ using (var feature = new MacSftpFeature(new TestLogger<MacSftpFeature>(), manage
     await pendingMount.WaitAsync(TimeSpan.FromSeconds(5));
     await feature.RemoveAll();
     Check(Volumes() == 0, "disconnect cancels startup against a stalled SFTP endpoint");
+    device.IsConnected = true;
+    var globalPendingMount = feature.Mount(device, info);
+    await Task.Delay(150);
+    fileConnectionEnabled = false;
+    await Task.WhenAll(globalPendingMount, feature.RefreshStorageConnectionAsync()).WaitAsync(TimeSpan.FromSeconds(5));
+    Check(Volumes() == 0, "global file switch cancels pending startup without waiting for its network timeout");
 }
 Console.WriteLine("ALL STORAGE CHECKS PASSED");

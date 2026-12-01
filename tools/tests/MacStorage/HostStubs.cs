@@ -33,7 +33,7 @@ namespace Sefirah.Data.Contracts
     public interface IFeature { Task InitializeAsync(); }
     public interface ISessionManager { event EventHandler<Sefirah.Data.Models.PairedDevice>? ConnectionStatusChanged; }
     public interface IUserSettingsService { IGeneralSettingsService GeneralSettingsService { get; } }
-    public interface IGeneralSettingsService { string RemoteStoragePath { get; } }
+    public interface IGeneralSettingsService { string RemoteStoragePath { get; } bool StorageConnectionEnabled { get; } }
 }
 
 namespace Sefirah.Data.Models
