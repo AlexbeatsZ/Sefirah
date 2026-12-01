@@ -1,6 +1,6 @@
 <Project>
   <PropertyGroup>
-    <SefirahVersion>3.2.0.18</SefirahVersion>
+    <SefirahVersion>3.2.0.20</SefirahVersion>
     <SefirahMacBuild>95</SefirahMacBuild>
     <ApplicationDisplayVersion>$(SefirahVersion)</ApplicationDisplayVersion>
     <ImplicitUsings>enable</ImplicitUsings>

@@ -1,0 +1,4 @@
+LIBRARY SefirahShellExtension
+EXPORTS
+    DllGetClassObject PRIVATE
+    DllCanUnloadNow PRIVATE

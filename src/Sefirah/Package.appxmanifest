@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Package
     xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
     xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
@@ -17,6 +17,7 @@
     xmlns:desktop2="http://schemas.microsoft.com/appx/manifest/desktop/windows10/2"
     xmlns:desktop3="http://schemas.microsoft.com/appx/manifest/desktop/windows10/3"
     xmlns:desktop4="http://schemas.microsoft.com/appx/manifest/desktop/windows10/4"
+    xmlns:desktop5="http://schemas.microsoft.com/appx/manifest/desktop/windows10/5"
     xmlns:desktop6="http://schemas.microsoft.com/appx/manifest/desktop/windows10/6"
     xmlns:desktop7="http://schemas.microsoft.com/appx/manifest/desktop/windows10/7"
 
@@ -24,9 +25,9 @@
     xmlns:cloudfiles="http://schemas.microsoft.com/appx/manifest/cloudfiles/windows10"
     xmlns:cloudfiles2="http://schemas.microsoft.com/appx/manifest/cloudfiles/windows10/2"
     xmlns:mp="http://schemas.microsoft.com/appx/2014/phone/manifest"
-    IgnorableNamespaces="uap rescap rescap5 uap3 uap13 desktop2 desktop3 desktop4 desktop6 desktop7 cloudfiles cloudfiles2 mp">
+    IgnorableNamespaces="uap rescap rescap5 uap3 uap13 desktop2 desktop3 desktop4 desktop5 desktop6 desktop7 cloudfiles cloudfiles2 mp">
     
-        <Identity  Version="3.2.0.18" Name="AlexbeatsZ.Sefirah" Publisher="CN=AlexbeatsZ.Sefirah"/>
+        <Identity  Version="3.2.0.20" Name="AlexbeatsZ.Sefirah" Publisher="CN=AlexbeatsZ.Sefirah"/>
     
     <Properties >
         <DisplayName>Sefirah</DisplayName>
@@ -79,6 +80,13 @@
                     Enabled="false"
                     DisplayName="Sefirah" />
                 </uap5:Extension>
+                <desktop4:Extension Category="windows.fileExplorerContextMenus">
+                    <desktop4:FileExplorerContextMenus>
+                        <desktop5:ItemType Type="*">
+                            <desktop5:Verb Id="SefirahShare" Clsid="4d70a2ae-01d3-4c2a-b3d6-b3d72f6d59da" />
+                        </desktop5:ItemType>
+                    </desktop4:FileExplorerContextMenus>
+                </desktop4:Extension>
                 <uap13:Extension Category="windows.phoneCallActivation" />
                 <cloudfiles:Extension Category="windows.cloudFiles">
                     <cloudfiles:CloudFiles>
@@ -109,6 +117,9 @@
                         <com:ExeServer DisplayName="Download Command Handler" Executable="$targetnametoken$.exe">
                             <com:Class Id="9e2e55ac-bcb2-432f-b29a-d2c6fbbc244b"/>
                         </com:ExeServer>
+                        <com:SurrogateServer DisplayName="Sefirah Share">
+                            <com:Class Id="4d70a2ae-01d3-4c2a-b3d6-b3d72f6d59da" Path="SefirahShellExtension.dll" ThreadingModel="STA" />
+                        </com:SurrogateServer>
                     </com:ComServer>
                 </com:Extension>
             </Extensions>

@@ -1136,4 +1136,10 @@ input text %pwd%</value>
   <data name="StorageConnectionDescription" xml:space="preserve">
     <value>在访达中挂载手机和平板的文件。关闭后断开 Sefirah 文件卷，并停止再次挂载。剪贴板、通知和发送文件仍然可用。</value>
   </data>
+  <data name="WindowsShareContextMenu" xml:space="preserve"><value>文件右键分享</value></data>
+  <data name="WindowsShareContextMenuDescription" xml:space="preserve"><value>在文件右键菜单显示“通过 Sefirah 分享”，只打开设备选择窗口。</value></data>
+  <data name="ShareNoDevices" xml:space="preserve"><value>没有已连接的设备。请连接设备后重试。</value></data>
+  <data name="ShareChooseDevices" xml:space="preserve"><value>选择接收设备</value></data>
+  <data name="ShareFileCount" xml:space="preserve"><value>准备分享 {0} 个文件</value></data>
+  <data name="ShareInvalidFiles" xml:space="preserve"><value>请选择普通文件；文件夹无法直接分享。</value></data>
 </root>

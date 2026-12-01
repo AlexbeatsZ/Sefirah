@@ -10,6 +10,8 @@ internal sealed partial class GeneralSettingsService : BaseObservableJsonSetting
         RegisterSettingsContext(settingsSharingContext);
     }
 
+    public bool WindowsShareContextMenuEnabled { get => Get(true); set => Set(value); }
+
     public string PresentationKind { get => Get("computer"); set => Set(value); }
     public string PresentationOrientation { get => Get("landscape"); set => Set(value); }
     public string PresentationRatio { get => Get("16:9"); set => Set(value); }

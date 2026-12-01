@@ -4,6 +4,7 @@
 Maintain the user's personal fork with shared Windows/macOS transport and Android interoperability. Origin AlexbeatsZ/Sefirah, branch codex/personal-fork. Preserve installed identities and pairing data.
 
 ## Current State
+- 2026-12-01 Windows 3.2.0.20 installed on OMEN/ROG: native file right-click share (General setting, default on), independent picker for both menu/system ShareTarget and hidden cold activation. Native COM, settings toggle, Unicode multi-file send and cold cancellation passed; identities/paired records retained. Read docs/design/windows-sharing.md and tests/reports/windows-sharing-20261201.md.
 - 2026-12-01 Mac 3.2.0.18/build94 installed with a sandboxed Finder Share extension and standalone native device picker. Cold sharing initializes the app hidden; ready/launch handoff uses group.com.castle.sefirah. Real system sharing to K70 and cold-start cancellation/cleanup passed. Windows/Android stay at the versions below. Report: tests/reports/macos-sharing-20261201.md.
 - 2026-11-26 desktop 3.2.0.18 / Mac build92 installed on Mac, OMEN and ROG; Android 3.2.0.10/code48 installed on K70, Pad 6 Pro and Pad 4 Plus. Both releases are published with signed assets. All six retain their local keys/IDs; final API check is 30/30 directed connections with matching current SPKI pins.
 - Windows/macOS control and independent transfer TLS pin SHA-256 of DER SPKI. Existing saved certificates derive their pins without a database migration. API v2 adds local unpair/remove, explicit configuration-preserving rebind, public local certificate and peer fingerprints. Read docs/design/device-identity.md before editing identity/recovery.
@@ -33,6 +34,7 @@ Maintain the user's personal fork with shared Windows/macOS transport and Androi
 - Preserve per-transport TLS binding, ordered dispatch, TCP backpressure and single-owner close. Run transport regressions on Windows and macOS after runtime/library upgrades.
 
 ## Docs Index
+- docs/design/windows-sharing.md covers native Explorer menu registration, the settings marker, share handoff and picker-only activation.
 - docs/design/macos-sharing.md covers the Finder Share extension, sandboxed staging, awaited sending and cleanup.
 - docs/design/device-identity.md covers SPKI pins, persistent keys, local unpair/rebind and asymmetric pairing recovery.
 - docs/design/wireless-adb.md covers identity association, live USB network state and idempotent TCP setup.

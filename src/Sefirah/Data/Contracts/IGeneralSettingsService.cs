@@ -4,6 +4,8 @@ namespace Sefirah.Data.Contracts;
 
 public interface IGeneralSettingsService : IBaseSettingsService, INotifyPropertyChanged
 {
+    bool WindowsShareContextMenuEnabled { get; set; }
+
     string PresentationKind { get; set; }
     string PresentationOrientation { get; set; }
     string PresentationRatio { get; set; }

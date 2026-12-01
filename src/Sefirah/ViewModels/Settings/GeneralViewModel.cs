@@ -52,6 +52,19 @@ public sealed partial class GeneralViewModel : BaseViewModel
 
     #region Properties
     public bool SupportsLoginStartup => OperatingSystem.IsWindows() || OperatingSystem.IsMacOS();
+    public bool SupportsWindowsShareContextMenu => OperatingSystem.IsWindows();
+    public bool WindowsShareContextMenuEnabled
+    {
+        get => UserSettingsService.GeneralSettingsService.WindowsShareContextMenuEnabled;
+        set
+        {
+#if WINDOWS
+            Sefirah.Platforms.Windows.Services.WindowsShareService.SetContextMenuEnabled(value);
+#endif
+            UserSettingsService.GeneralSettingsService.WindowsShareContextMenuEnabled = value;
+            OnPropertyChanged();
+        }
+    }
     public bool IsLinux => OperatingSystem.IsLinux();
     public bool SupportsRemoteStorageLocation => OperatingSystem.IsWindows() || OperatingSystem.IsMacOS();
     public bool SupportsStorageConnectionSwitch => OperatingSystem.IsMacOS();

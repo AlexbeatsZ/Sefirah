@@ -124,6 +124,13 @@
                     SelectedItem="{x:Bind ViewModel.SelectedThemeType, Mode=TwoWay}" />
             </wuc:SettingsCard>
 
+            <wuc:SettingsCard Visibility="{x:Bind ViewModel.SupportsWindowsShareContextMenu}"
+                Header="{helpers:ResourceString Name=WindowsShareContextMenu}"
+                Description="{helpers:ResourceString Name=WindowsShareContextMenuDescription}">
+                <wuc:SettingsCard.HeaderIcon><SymbolIcon Symbol="Share" /></wuc:SettingsCard.HeaderIcon>
+                <ToggleSwitch IsOn="{x:Bind ViewModel.WindowsShareContextMenuEnabled, Mode=TwoWay}" />
+            </wuc:SettingsCard>
+
             <!--  Language  -->
             <wuc:SettingsCard Description="{helpers:ResourceString Name=LanguageDescription}" Header="{helpers:ResourceString Name=Language}">
                 <wuc:SettingsCard.HeaderIcon>

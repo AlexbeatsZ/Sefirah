@@ -101,6 +101,9 @@ public class FileTransferService(
     {
         try
         {
+#if WINDOWS
+            await Sefirah.Platforms.Windows.Services.WindowsShareService.ShareAsync(storageItems);
+#else
             var files = storageItems.OfType<StorageFile>().ToArray();
             var devices = deviceManager.PairedDevices.Where(d => d.IsConnected).ToList();
             List<PairedDevice> selectedDevices = [];
@@ -129,6 +132,7 @@ public class FileTransferService(
                     await Send(files, device);
                 }
             });
+#endif
         }
         catch (Exception ex)
         {

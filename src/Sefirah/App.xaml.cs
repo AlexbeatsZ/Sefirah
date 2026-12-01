@@ -21,6 +21,8 @@ using Sefirah.Platforms.Windows.Interop;
 namespace Sefirah;
 public partial class App : Application
 {
+    private readonly TaskCompletionSource initialized = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
     public static bool HandleClosedEvents { get; set; } = true;
     public static nint WindowHandle { get; private set; }
     public static Window MainWindow { get; private set; } = null!;
@@ -101,6 +103,7 @@ public partial class App : Application
             await Host.StartAsync();
 
             bool isStartupTask = false;
+            bool isShareActivation = false;
 #if !WINDOWS
             if (OperatingSystem.IsMacOS())
             {
@@ -113,6 +116,9 @@ public partial class App : Application
 #if WINDOWS
             var appActivationArguments = Microsoft.Windows.AppLifecycle.AppInstance.GetCurrent().GetActivatedEventArgs();
             isStartupTask = appActivationArguments.Data is IStartupTaskActivatedEventArgs;
+            isShareActivation = Sefirah.Platforms.Windows.Services.WindowsShareService.IsShareActivation(appActivationArguments);
+            Sefirah.Platforms.Windows.Services.WindowsShareService.SetContextMenuEnabled(
+                Ioc.Default.GetRequiredService<IUserSettingsService>().GeneralSettingsService.WindowsShareContextMenuEnabled);
 
             bool isStartupRegistered = ApplicationData.Current.LocalSettings.Values["isStartupRegistered"] is null;
             if (isStartupRegistered)
@@ -121,7 +127,7 @@ public partial class App : Application
                 ApplicationData.Current.LocalSettings.Values["isStartupRegistered"] = true;
             }
 
-            if (appActivationArguments.Data is ProtocolActivatedEventArgs protocolArgs)
+            if (!isShareActivation && appActivationArguments.Data is ProtocolActivatedEventArgs protocolArgs)
                 HandleProtocolActivationArgs(protocolArgs);
 #endif
             HookEventsForWindow();
@@ -133,7 +139,11 @@ public partial class App : Application
 
             Ioc.Default.GetRequiredService<IAppThemeModeService>().ManageAppearance(MainWindow);
 
-            if (isStartupTask)
+            if (isShareActivation)
+            {
+                // Initialize transport in the background; only the independent picker is shown.
+            }
+            else if (isStartupTask)
             {
                 var userSettingsService = Ioc.Default.GetRequiredService<IUserSettingsService>();
                 var startupOption = userSettingsService.GeneralSettingsService.StartupOption;
@@ -180,6 +190,8 @@ public partial class App : Application
                 AppLifecycleHelper.InitializeAppComponentsAsync(),
                 Task.Delay(500));
 
+            initialized.TrySetResult();
+
             bool isOnboarding = ApplicationData.Current.LocalSettings.Values["HasCompletedOnboarding"] == null;
             if (isOnboarding)
             {
@@ -191,7 +203,10 @@ public partial class App : Application
                 // Navigate to main page
                 rootFrame.Navigate(typeof(MainPage), null, new SuppressNavigationTransitionInfo());
             }
-#if !WINDOWS
+#if WINDOWS
+            if (isShareActivation)
+                await InitializeApplicationAsync(appActivationArguments);
+#else
             if (OperatingSystem.IsMacOS())
                 Ioc.Default.GetRequiredService<Sefirah.Platforms.Desktop.Mac.MacShareService>().Start();
 #endif
@@ -232,6 +247,7 @@ public partial class App : Application
     /// </summary>
     public async Task OnActivatedAsync(AppActivationArguments activatedEventArgs)
     {
+        await initialized.Task;
         // InitializeApplication accesses UI, needs to be called on UI thread
         await MainWindow.DispatcherQueue.EnqueueAsync(() => InitializeApplicationAsync(activatedEventArgs));
     }
@@ -251,12 +267,13 @@ public partial class App : Application
         {
             switch (activatedEventArgs.Data)
             {
+                case ProtocolActivatedEventArgs protocolArgs when Sefirah.Platforms.Windows.Services.WindowsShareService.IsShareUri(protocolArgs.Uri):
+                    await Sefirah.Platforms.Windows.Services.WindowsShareService.HandleContextMenuAsync(protocolArgs.Uri);
+                    break;
                 case ProtocolActivatedEventArgs protocolArgs:
                     HandleProtocolActivationArgs(protocolArgs);
                     break;
                 case ShareTargetActivatedEventArgs shareArgs:
-                    MainWindow.AppWindow.Show();
-                    MainWindow.Activate();
                     await HandleShareTargetActivation(shareArgs);
                     break;
                 default:
@@ -368,11 +385,18 @@ public partial class App : Application
     public static async Task HandleShareTargetActivation(ShareTargetActivatedEventArgs args)
     {
         var shareOperation = args.ShareOperation;
-        var fileTransferService = Ioc.Default.GetRequiredService<IFileTransferService>();
-        var items = await shareOperation.Data.GetStorageItemsAsync();
-        shareOperation.ReportDataRetrieved();
-        shareOperation.ReportCompleted();
-        fileTransferService.SendFilesWithPicker(items);
+        try
+        {
+            var items = await shareOperation.Data.GetStorageItemsAsync();
+            shareOperation.ReportDataRetrieved();
+            await Sefirah.Platforms.Windows.Services.WindowsShareService.ShareAsync(items);
+            shareOperation.ReportCompleted();
+        }
+        catch (Exception ex)
+        {
+            shareOperation.ReportError(ex.Message);
+            Ioc.Default.GetRequiredService<ILogger>().Error("Windows sharing failed", ex);
+        }
     }
 #endif
 

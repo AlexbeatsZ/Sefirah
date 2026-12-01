@@ -1136,4 +1136,10 @@ input text %pwd%</value>
   <data name="StorageConnectionDescription" xml:space="preserve">
     <value>Mount phone and tablet files in Finder. Turning this off disconnects Sefirah file volumes and prevents them from mounting again. Clipboard, notifications, and sending files remain available.</value>
   </data>
+  <data name="WindowsShareContextMenu" xml:space="preserve"><value>File context menu sharing</value></data>
+  <data name="WindowsShareContextMenuDescription" xml:space="preserve"><value>Show Share with Sefirah in the file context menu. Opens only the device picker.</value></data>
+  <data name="ShareNoDevices" xml:space="preserve"><value>No connected devices. Connect a device and try again.</value></data>
+  <data name="ShareChooseDevices" xml:space="preserve"><value>Choose receiving devices</value></data>
+  <data name="ShareFileCount" xml:space="preserve"><value>Share {0} file(s)</value></data>
+  <data name="ShareInvalidFiles" xml:space="preserve"><value>Select regular files. Folders cannot be shared directly.</value></data>
 </root>
