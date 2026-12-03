@@ -4,6 +4,7 @@
 Maintain the user's personal fork with shared Windows/macOS transport and Android interoperability. Origin AlexbeatsZ/Sefirah, branch codex/personal-fork. Preserve installed identities and pairing data.
 
 ## Current State
+- 2026-12-03 desktop 3.2.0.21 (branch fix/mdns-instance-rename) installed on OMEN/ROG (MSIX) and Mac build96 (managed swap + fixed-cert re-sign); identities retained. mDNS instance names can be renamed `id (2)` after a conflict: all advertisements carry TXT `deviceId`, readers use it (fallback strips ` (N)`). Unknown-ID dials that authenticate as a paired peer are adopted only if that peer has no live link, else closed. See docs/device-protocol.md Discovery.
 - 2026-12-01 Windows 3.2.0.20 installed on OMEN/ROG: native file right-click share (General setting, default on), independent picker for both menu/system ShareTarget and hidden cold activation. Native COM, settings toggle, Unicode multi-file send and cold cancellation passed; identities/paired records retained. Read docs/design/windows-sharing.md and tests/reports/windows-sharing-20261201.md.
 - 2026-12-01 Mac 3.2.0.18/build94 installed with a sandboxed Finder Share extension and standalone native device picker. Cold sharing initializes the app hidden; ready/launch handoff uses group.com.castle.sefirah. Real system sharing to K70 and cold-start cancellation/cleanup passed. Windows/Android stay at the versions below. Report: tests/reports/macos-sharing-20261201.md.
 - 2026-11-26 desktop 3.2.0.18 / Mac build92 installed on Mac, OMEN and ROG; Android 3.2.0.10/code48 installed on K70, Pad 6 Pro and Pad 4 Plus. Both releases are published with signed assets. All six retain their local keys/IDs; final API check is 30/30 directed connections with matching current SPKI pins.
@@ -28,6 +29,7 @@ Maintain the user's personal fork with shared Windows/macOS transport and Androi
 - When bumping a desktop release, update both src/Directory.Build.props and src/Sefirah/Package.appxmanifest; verify the embedded MSIX manifest version before installation. Windows AppxBundle=Never, signing disabled at publish, then signtool with existing .private signer.
 
 ## Durable Lessons
+- Never use an mDNS instance label as identity. A renamed phone instance made desktops dial it as unknown every second; the phone accepted each dial and replaced its live link while Windows ignored it (phone "connected", Windows "disconnected", clipboard lost). Check `dns-sd -B _sefirah._udp` for `(2)` and the Windows log for bare `Connecting to <ip>` storms without `Connecting to paired device`.
 - Sandboxed NSWorkspace launches ignored arguments and did not deliver the tested environment marker. Share cold startup uses a fresh, consumed App Group marker before UI construction; do not replace it with argument-only activation. Read docs/design/macos-sharing.md before changing that lifecycle.
 - Schannel regression certificates need PFX-imported private keys; CreateSelfSigned's ephemeral CNG key failed before certificate validation.
 - Observable PairedDevice properties need the UI dispatcher on Windows.

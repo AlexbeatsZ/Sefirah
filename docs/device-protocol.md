@@ -38,6 +38,8 @@ Remote names must be single path components. Reject path separators, drive prefi
 
 Advertise TCP service ports through both SRV and the `serverPort` TXT field. Read `serverPort` when present for compatibility with older desktop advertisements whose SRV port was UDP 5149. Android advertisements that omit the TXT field use their SRV port.
 
+The mDNS instance name is only a hint: a responder renames its instance to `name (2)` after a probe conflict (RFC 6762 §9). Every advertisement carries the device ID in the `deviceId` TXT field. Readers take that field first and otherwise strip a trailing ` (N)` suffix; a renamed own advertisement is still ignored as local. A desktop dial for an unknown discovery ID that authenticates as a paired peer is adopted only when that peer has no live or connecting link and is not manually disconnected; otherwise it is closed at once, because the peer may already have replaced its live link with it.
+
 Windows caches TXT, SRV and IPv4 answers across packets with record expiry. macOS resolves through system Bonjour and expires pending native references after ten seconds. Android retains one callback per discovered service and replaces older endpoint metadata when updates arrive. Invalid UDP datagrams affect only that packet.
 
 Desktop announcements recompute interface broadcasts and paired addresses periodically. Android announcements run only while discovery is active and obey the current trusted-network decision. Stop releases advertisements, multicast locks and UDP sockets.
