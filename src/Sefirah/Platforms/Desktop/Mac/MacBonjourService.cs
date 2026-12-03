@@ -4,6 +4,7 @@ using System.Text;
 using MeaMod.DNS.Multicast;
 using Sefirah.Data.EventArguments;
 using Sefirah.Data.Models;
+using Sefirah.Helpers;
 
 namespace Sefirah.Platforms.Desktop.Mac;
 
@@ -55,13 +56,14 @@ public sealed class MacBonjourService : IMdnsService, IDisposable
         queue = dispatch_queue_create("com.castle.sefirah.bonjour", IntPtr.Zero);
     }
 
-    private sealed record PendingResolve(string Instance, string? DeviceName, int Port, uint InterfaceIndex, long ExpiresAt);
+    private sealed record PendingResolve(string Instance, string? DeviceName, int Port, uint InterfaceIndex, long ExpiresAt, string? DeviceId = null);
 
     public void AdvertiseService(UdpBroadcast broadcast, int port) => Post(() =>
     {
         Deallocate(ref registration);
         localInstance = broadcast.DeviceId;
-        var txt = BuildTxt((DeviceNameProperty, broadcast.DeviceName), (ServerPortProperty, broadcast.Port.ToString()));
+        var txt = BuildTxt((DeviceNameProperty, broadcast.DeviceName), (ServerPortProperty, broadcast.Port.ToString()),
+            (MdnsInstance.DeviceIdProperty, broadcast.DeviceId));
         var error = DNSServiceRegister(out var sdRef, 0, 0, broadcast.DeviceId, ServiceType, null, null,
             (ushort)IPAddress.HostToNetworkOrder((short)broadcast.Port), (ushort)txt.Length, txt, registerReply, IntPtr.Zero);
         if (error != 0 || !Attach(sdRef))
@@ -211,7 +213,8 @@ public sealed class MacBonjourService : IMdnsService, IDisposable
             var addrError = DNSServiceGetAddrInfo(out var addrRef, 0, interfaceIndex, ProtocolIPv4, host,
                 addrInfoReply, IntPtr.Zero);
             if (addrError != 0 || !Attach(addrRef)) return;
-            pending[addrRef] = resolve with { DeviceName = deviceName, Port = serverPort, ExpiresAt = Environment.TickCount64 + 10_000 };
+            pending[addrRef] = resolve with { DeviceName = deviceName, Port = serverPort, ExpiresAt = Environment.TickCount64 + 10_000,
+                DeviceId = MdnsInstance.ToDeviceId(resolve.Instance, txt) };
         }
         catch (Exception ex)
         {
@@ -228,7 +231,7 @@ public sealed class MacBonjourService : IMdnsService, IDisposable
             if (error == 0 && (flags & FlagsAdd) != 0 && TryReadIPv4(address, out var ip))
             {
                 DiscoveredMdnsService?.Invoke(this,
-                    new DiscoveredMdnsServiceArgs(resolve.Instance, resolve.DeviceName!, ip, resolve.Port));
+                    new DiscoveredMdnsServiceArgs(resolve.DeviceId ?? MdnsInstance.ToDeviceId(resolve.Instance), resolve.DeviceName!, ip, resolve.Port));
             }
             // GetAddrInfo keeps running for changes; one batch of answers is enough here.
             if ((flags & FlagsMoreComing) != 0) return;

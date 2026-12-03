@@ -4,6 +4,7 @@ using MeaMod.DNS.Multicast;
 using Sefirah.Data.Contracts;
 using Sefirah.Data.EventArguments;
 using Sefirah.Data.Models;
+using Sefirah.Helpers;
 
 namespace Sefirah.Services;
 
@@ -31,6 +32,7 @@ public class MdnsService(ILogger logger) : IMdnsService
             serviceProfile = new ServiceProfile(broadcast.DeviceId, ServiceType, (ushort)broadcast.Port);
             serviceProfile.AddProperty("deviceName", broadcast.DeviceName);
             serviceProfile.AddProperty("serverPort", broadcast.Port.ToString());
+            serviceProfile.AddProperty(MdnsInstance.DeviceIdProperty, broadcast.DeviceId);
 
             // Advertise the service
             multicastService = new MulticastService();
@@ -136,7 +138,8 @@ public class MdnsService(ILogger logger) : IMdnsService
                         foreach (var address in cached.OfType<AddressRecord>().Where(record =>
                             record.Address?.AddressFamily == AddressFamily.InterNetwork &&
                             record.CanonicalName.ToString().Equals(srv.Target.ToString(), StringComparison.OrdinalIgnoreCase)))
-                            found.Add(new(name.Split('.')[0], deviceName, address.Address.ToString(), port));
+                            found.Add(new(MdnsInstance.ToDeviceId(txt.Name?.Labels.FirstOrDefault() ?? name.Split('.')[0], attributes),
+                                deviceName, address.Address.ToString(), port));
                     }
                 }
                 foreach (var srv in incoming.OfType<SRVRecord>()) multicastService?.SendQuery(srv.Target, type: DnsType.A);

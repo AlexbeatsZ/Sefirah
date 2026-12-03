@@ -22,6 +22,7 @@
     <Compile Include="../../src/Sefirah/Data/Models/ServerInfo.cs" Link="ServerInfo.cs" />
     <Compile Include="../../src/Sefirah/Helpers/SslHelper.cs" Link="SslHelper.cs" />
     <Compile Include="../../src/Sefirah/Helpers/TlsHandshake.cs" Link="TlsHandshake.cs" />
+    <Compile Include="../../src/Sefirah/Helpers/MdnsInstance.cs" Link="MdnsInstance.cs" />
     <Compile Include="../../src/Sefirah/Services/Socket/*.cs" Link="Socket/%(Filename)%(Extension)" />
     <Compile Include="../../src/Sefirah/Services/Transfer/SendFileHandler.cs" Link="SendFileHandler.cs" />
     <Compile Include="../../src/Sefirah/Services/Transfer/ReceiveFileHandler.cs" Link="ReceiveFileHandler.cs" />

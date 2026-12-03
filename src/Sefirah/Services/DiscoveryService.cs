@@ -73,6 +73,8 @@ public class DiscoveryService(
 
     private void OnDiscoveredMdnsService(object? sender, DiscoveredMdnsServiceArgs e)
     {
+        // A renamed local advertisement (conflict suffix) still names this device.
+        if (e.DeviceId == localDevice?.DeviceId) return;
         sessionManager.Connect(e.DeviceId, e.Address, e.Port);
     }
 

@@ -1144,7 +1144,20 @@ public class NetworkService(
             throw new System.Security.Authentication.AuthenticationException("Pairing changed during authentication");
         var localId = (await deviceManager.GetLocalDeviceAsync()).DeviceId;
         cancellationToken.ThrowIfCancellationRequested();
-        if (pairedDevice.Client != client) return;
+        if (pairedDevice.Client != client)
+        {
+            // A superseded paired dial is closed by ConnectCore itself.
+            if (awaitingServerAuthentication.ContainsKey(client.Id)) return;
+            // A dial made for an unknown discovery ID (for example a renamed mDNS instance) reached
+            // a paired peer. Adopt it only when nothing else carries that peer; never leave it open
+            // unowned, because the peer may already have replaced its live link with it.
+            if (pairedDevice.IsConnectedOrConnecting || pairedDevice.IsForcedDisconnect)
+            {
+                logger.Warn($"Closing duplicate discovery connection to {pairedDevice.Name}");
+                DisconnectClient(client);
+                return;
+            }
+        }
         if (pairedDevice.IsComputer && pairedDevice.Session?.IsHandshaked == true && string.CompareOrdinal(localId, pairedDevice.Id) > 0)
         {
             DisconnectClient(client);

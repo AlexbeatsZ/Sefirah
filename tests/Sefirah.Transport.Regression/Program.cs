@@ -38,6 +38,14 @@ using (var fixtures = JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContex
     Check(!automatic.Contains("userInitiated"), "automatic Authentication omits userInitiated");
 }
 
+{
+    Check(MdnsInstance.ToDeviceId("ab2ac3bd9e108d66 (2)") == "ab2ac3bd9e108d66", "mDNS conflict suffix stripped");
+    Check(MdnsInstance.ToDeviceId("c5bfc0c8-d340-4bb6-b96d-78726aef7306") == "c5bfc0c8-d340-4bb6-b96d-78726aef7306", "plain mDNS instance kept");
+    Check(MdnsInstance.ToDeviceId("Phone (Work)") == "Phone (Work)", "non-numeric parentheses kept");
+    Check(MdnsInstance.ToDeviceId("x (3)", new Dictionary<string, string> { ["deviceId"] = "real" }) == "real", "TXT deviceId preferred");
+    Check(MdnsInstance.ToDeviceId("y (3)", new Dictionary<string, string> { ["deviceId"] = " " }) == "y", "blank TXT deviceId ignored");
+}
+
 using (var identity = CreateCertificate())
 {
     using var key = identity.GetECDsaPublicKey();
