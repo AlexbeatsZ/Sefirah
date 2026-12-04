@@ -18,6 +18,17 @@ The dedicated `src/Sefirah.Desktop` project retains the executable name `Sefirah
 
 The native `Contents/MacOS/Sefirah.Desktop` executable hosts the self-contained runtime through `hostfxr_main_startupinfo`, keeping the managed assembly and runtime in Resources. Do not replace this with `execv` into Resources: that makes `NSBundle.mainBundle` lose the application identity, so native Notification Center registration fails even though pairing and the window still work. Keep the host process, working directory, managed assembly name and launch arguments stable.
 
+The shared managed entry point must resolve `DBusAddress.Session` and register
+the D-Bus single-instance service only on Linux, with address discovery inside
+the existing best-effort exception boundary. On macOS an inherited XQuartz
+`DISPLAY`, with no `DBUS_SESSION_BUS_ADDRESS`, made Tmds.DBus.Protocol 0.94.2
+probe X11 and load Linux's `libX11.so.6` before Uno initialized, aborting the
+application. Mac build97 gates this path by platform; do not clear the user's
+environment or install an X11 dependency to mask the startup bug. Verify normal
+and `--login-startup` launches with that environment present. When adapting this
+entry point to another project, review its native lifecycle and Linux activation
+contract instead of copying this platform policy without checking them.
+
 ## Preserving identity
 
 Before replacing a program, stop its process and preserve its database, PFX, device settings and general settings in the task staging directory. The selected official desktop schema is 5; the Android schema is 2. Do not copy a database across incompatible schema versions: upstream's unsupported-version fallback can recreate it.

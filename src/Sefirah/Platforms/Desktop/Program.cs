@@ -17,30 +17,35 @@ internal class Program
         InstanceHandler? handler = null;
         var shouldRedirect = false;
 
-        var sessionAddress = DBusAddress.Session;
-        if (sessionAddress is not null)
+        // D-Bus single-instance activation belongs to the Linux host. On macOS,
+        // a DISPLAY set by XQuartz makes session discovery load Linux's libX11.
+        if (OperatingSystem.IsLinux())
         {
             try
             {
-                connection = new DBusConnection(sessionAddress);
-                connection.ConnectAsync()
-                    .AsTask()
-                    .WaitAsync(DBusTimeout)
-                    .GetAwaiter()
-                    .GetResult();
-
-                handler = new InstanceHandler(connection, () =>
+                var sessionAddress = DBusAddress.Session;
+                if (sessionAddress is not null)
                 {
-                    if (App.Current is App)
-                        App.MainWindow.DispatcherQueue.TryEnqueue(App.ShowMainWindow);
-                });
-                connection.AddMethodHandler(handler);
+                    connection = new DBusConnection(sessionAddress);
+                    connection.ConnectAsync()
+                        .AsTask()
+                        .WaitAsync(DBusTimeout)
+                        .GetAwaiter()
+                        .GetResult();
 
-                shouldRedirect = !connection
-                    .TryRequestNameAsync(InstanceServiceName, default)
-                    .WaitAsync(DBusTimeout)
-                    .GetAwaiter()
-                    .GetResult();
+                    handler = new InstanceHandler(connection, () =>
+                    {
+                        if (App.Current is App)
+                            App.MainWindow.DispatcherQueue.TryEnqueue(App.ShowMainWindow);
+                    });
+                    connection.AddMethodHandler(handler);
+
+                    shouldRedirect = !connection
+                        .TryRequestNameAsync(InstanceServiceName, default)
+                        .WaitAsync(DBusTimeout)
+                        .GetAwaiter()
+                        .GetResult();
+                }
             }
             catch
             {
